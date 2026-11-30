@@ -40,6 +40,16 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outlin
 .lb.sm{font-size:11cqw}
 .tx{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;font:800 18cqw/1.05 Grandstander,system-ui,sans-serif;padding:4%;hyphens:auto;overflow-wrap:break-word;pointer-events:none}
 .dot{position:absolute;left:8%;top:8%;width:9cqw;height:9cqw;border-radius:50%;background:var(--c);pointer-events:none}
+.sw{position:absolute;left:0;top:0;width:36%;height:36%;display:block}
+.sw i{position:absolute;left:14%;top:14%;width:44%;height:44%;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fbf8f1,0 1px 3px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center}
+.sw svg{width:72%;height:72%;stroke:#fff;stroke-width:5}
+.swm{position:fixed;z-index:50;min-width:190px;max-width:calc(100vw - 24px);padding:10px;border-radius:14px;background:#10173d;border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.swm p{margin:2px 4px 8px;font:700 13px/1.2 Nunito,system-ui,sans-serif;color:var(--muted)}
+.swm button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 10px;margin:0;border:0;border-radius:10px;background:transparent;color:var(--ink);font:700 16px/1.1 Nunito,system-ui,sans-serif;text-align:left}
+.swm button:hover,.swm button:focus-visible{background:rgba(255,255,255,.1)}
+.swm button i{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #fbf8f1;flex:none}
+.swm button[disabled]{opacity:.4}
+.swm small{margin-left:auto;padding-left:10px;white-space:nowrap;color:var(--muted);font-weight:600;font-size:12px}
 .die.locked{box-shadow:0 0 0 4px var(--red),inset -6px -8px 0 rgba(0,0,0,.07),0 12px 18px rgba(5,8,30,.45)}
 .die.sel{transform:rotate(0) translateY(-8px) scale(1.04);box-shadow:0 0 0 4px var(--gold),0 18px 24px rgba(5,8,30,.5)}
 .pin{position:absolute;top:-9px;right:-9px;width:30px;height:30px;padding:5px;border-radius:50%;background:var(--red);color:#fff;pointer-events:none}
@@ -148,6 +158,7 @@ function fixRelated(st,locked,spare,prev){prev=prev||{};const tried={};
 const $=s=>document.querySelector(s);
 const MIXSTART=['Once upon a time…','It all started when…','Nobody believed it, but…','The last thing anyone expected was…','Long ago, in a place without a name…','It was supposed to be a normal Tuesday…','Nobody remembers how, but…','The trouble began with a knock at the door…'];
 const KEY='storydice.v4';
+const SWAP='<path d="M10 17h26l-7-7M38 31H12l7 7"/>';
 const LOCK='<rect x="11" y="21" width="26" height="20" rx="3"/><path d="M16 21v-6a8 8 0 0 1 16 0v6"/>';
 let st={mode:'one',set:0,mix:[0],n:9,order:[],face:{},lock:{},tilt:{},starter:'',note:''};
 let saved=[];
@@ -181,30 +192,56 @@ function renderChips(){
   $('#chips').innerHTML=SETS.map((s,i)=>{const on=st.mode==='one'?st.set===i:st.mix.includes(i);return `<button class="chip" data-s="${i}" aria-pressed="${on}" style="--c:${s.col}"><i></i>${esc(s.name)}</button>`}).join('');
 }
 function render(rolled){
+  closeSw();
   const mix=st.mode==='mix';
   tray.innerHTML=st.order.map((d,i)=>{const f=fv(st,d),lb=label(d,f),ic=icon(d,f),lk=!!st.lock[d];
-    return `<button class="die${lk?' locked':''}${arrange&&sel===i?' sel':''}${rolled&&rolled.includes(i)?' tumble':''}" data-i="${i}" style="--t:${+st.tilt[d]||0}deg;--k:${i};--c:${SETS[setOf(d)].col}" aria-label="${esc(lb)}${lk?', locked':''}">${ic?`<span class="ic">${svg(ic)}</span><span class="lb${lb.length>17||Math.max(...lb.split(/[\s-]/).map(w=>w.length))>11?' sm':''}">${esc(lb)}</span>`:`<span class="tx">${esc(lb)}</span>`}${mix?'<i class="dot"></i>':''}${lk?`<span class="pin">${svg(LOCK)}</span>`:''}${arrange?`<span class="num">${i+1}</span>`:''}</button>`}).join('');
+    return `<button class="die${lk?' locked':''}${arrange&&sel===i?' sel':''}${rolled&&rolled.includes(i)?' tumble':''}" data-i="${i}" style="--t:${+st.tilt[d]||0}deg;--k:${i};--c:${SETS[setOf(d)].col}" aria-label="${esc(lb)}${lk?', locked':''}">${ic?`<span class="ic">${svg(ic)}</span><span class="lb${lb.length>17||Math.max(...lb.split(/[\s-]/).map(w=>w.length))>11?' sm':''}">${esc(lb)}</span>`:`<span class="tx">${esc(lb)}</span>`}${mix?(arrange?'<i class="dot"></i>':`<span class="sw" data-sw="${i}" title="Switch set"><i>${svg(SWAP)}</i></span>`):''}${lk?`<span class="pin">${svg(LOCK)}</span>`:''}${arrange?`<span class="num">${i+1}</span>`:''}</button>`}).join('');
   $('#n').textContent=st.n;$('#starter').textContent=st.starter||'Once upon a time…';
   $('#arrange').setAttribute('aria-pressed',String(arrange));
-  $('#hint').textContent=arrange?'Tap two cubes to swap them. Read left to right, top to bottom.':'Tap a cube to reroll it. Hold a cube to lock it.';
+  $('#hint').textContent=arrange?'Tap two cubes to swap them. Read left to right, top to bottom.':st.mode==='mix'?'Tap a cube to reroll it. Hold to lock it. Tap its colored dot to switch it to another set.':'Tap a cube to reroll it. Hold a cube to lock it.';
 }
 function rollAll(){const ch=rollState(st);pickStarter();sel=null;render(ch);persist()}
 function rollOne(i){const d=st.order[i];if(st.lock[d])return;const p=fv(st,d);st.tilt[d]=tiltR();
   const others=new Set(st.order.filter((x,j)=>j!==i).map(x=>groupOf(st,x)).filter(g=>g!==undefined));
   const ok=[0,1,2,3,4,5].filter(f=>f!==p&&!others.has(GROUP[label(d,f)]));st.face[d]=ok.length?ok[rnd(ok.length)]:newFace(p);
   render([i]);persist()}
+// Put a random unused cube from set s in slot i, showing a face whose idea is not already on the table.
+function switchSet(i,s){const d=st.order[i];if(d===undefined)return false;
+  const used=new Set(st.order);const free=shuffle(Array.from({length:nCubes(s)},(_,c)=>s*9+c).filter(x=>!used.has(x)));
+  if(!free.length)return false;
+  const others=new Set(st.order.filter((x,j)=>j!==i).map(x=>groupOf(st,x)).filter(g=>g!==undefined));
+  const otherWords=new Set(st.order.filter((x,j)=>j!==i).map(x=>label(x,fv(st,x))));
+  for(const nd of free){const ok=[0,1,2,3,4,5].filter(f=>!others.has(GROUP[label(nd,f)])&&!otherWords.has(label(nd,f)));
+    if(!ok.length)continue;st.lock[d]=false;st.order[i]=nd;st.lock[nd]=false;st.face[nd]=ok[rnd(ok.length)];st.tilt[nd]=tiltR();return true}
+  return false}
+let swEl=null;
+function closeSw(){if(swEl){swEl.remove();swEl=null}}
+function openSw(i){closeSw();const d=st.order[i];if(d===undefined)return;const cur=setOf(d),used=new Set(st.order);
+  swEl=document.createElement('div');swEl.className='swm';swEl.setAttribute('role','menu');
+  swEl.innerHTML='<p>Switch this cube to…</p>'+st.mix.map(s=>{const left=Array.from({length:nCubes(s)},(_,c)=>s*9+c).filter(x=>!used.has(x)).length;
+    return `<button role="menuitem" data-to="${s}" style="--c:${SETS[s].col}"${left?'':' disabled'}><i></i>${esc(SETS[s].name)}${s===cur?'<small>same set</small>':left?'':'<small>all on the table</small>'}</button>`}).join('');
+  swEl.style.left='0px';swEl.style.top='0px';document.body.appendChild(swEl);swEl.style.width=Math.min(document.documentElement.clientWidth-24,Math.max(200,swEl.getBoundingClientRect().width))+'px';
+  const r=tray.querySelector(`[data-i="${i}"]`).getBoundingClientRect(),m=swEl.getBoundingClientRect();
+  const vw=document.documentElement.clientWidth,vh=document.documentElement.clientHeight;let x=Math.min(Math.max(12,r.left),vw-m.width-12),y=r.bottom+6;if(y+m.height>vh-12)y=Math.max(12,r.top-m.height-6);
+  swEl.style.left=x+'px';swEl.style.top=y+'px';
+  swEl.addEventListener('click',e=>{const b=e.target.closest('button[data-to]');if(!b||b.disabled)return;const ok=switchSet(i,+b.dataset.to);closeSw();
+    if(ok){render([i]);persist()}else msg('No cube left in that set');focusDie(i)});
+  const f=swEl.querySelector('button:not([disabled])');if(f)f.focus()}
+document.addEventListener('pointerdown',e=>{if(swEl&&!swEl.contains(e.target)&&!e.target.closest('.sw'))closeSw()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSw()});
+addEventListener('scroll',closeSw,{passive:true});
 function toggleLock(i){const d=st.order[i];st.lock[d]=!st.lock[d];render();persist()}
 function tap(i){if(!arrange)return rollOne(i);
   if(sel===null||sel===i){sel=sel===i?null:i;render();return}
   const o=st.order;[o[sel],o[i]]=[o[i],o[sel]];sel=null;render();persist()}
 const focusDie=i=>{const b=tray.querySelector(`[data-i="${i}"]`);if(b)b.focus()};
 let pt=null,pi=-1,long=false;
-tray.addEventListener('pointerdown',e=>{const b=e.target.closest('.die');if(!b)return;pi=+b.dataset.i;long=false;clearTimeout(pt);
+tray.addEventListener('pointerdown',e=>{const b=e.target.closest('.die');if(!b)return;if(e.target.closest('.sw')){pi=-1;clearTimeout(pt);return}pi=+b.dataset.i;long=false;clearTimeout(pt);
   pt=setTimeout(()=>{long=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}toggleLock(pi)},450)});
-tray.addEventListener('pointerup',()=>{clearTimeout(pt);if(pi<0)return;const i=pi;pi=-1;if(!long)tap(i)});
+tray.addEventListener('pointerup',e=>{const w=e.target.closest('.sw');if(w&&pi<0){openSw(+w.dataset.sw);return}clearTimeout(pt);if(pi<0)return;const i=pi;pi=-1;if(!long)tap(i)});
 tray.addEventListener('pointercancel',()=>{clearTimeout(pt);pi=-1});
 tray.addEventListener('click',e=>{if(e.detail!==0)return;const b=e.target.closest('.die');if(b){const i=+b.dataset.i;tap(i);focusDie(i)}});
-tray.addEventListener('keydown',e=>{if(e.key!=='l'&&e.key!=='L')return;const b=e.target.closest('.die');if(b){const i=+b.dataset.i;toggleLock(i);focusDie(i)}});
+tray.addEventListener('keydown',e=>{if((e.key==='s'||e.key==='S')&&st.mode==='mix'&&!arrange){const b=e.target.closest('.die');if(b)openSw(+b.dataset.i);return}if(e.key!=='l'&&e.key!=='L')return;const b=e.target.closest('.die');if(b){const i=+b.dataset.i;toggleLock(i);focusDie(i)}});
 tray.addEventListener('contextmenu',e=>e.preventDefault());
 $('#roll').addEventListener('click',rollAll);
 $('#minus').addEventListener('click',()=>{if(st.n>1){st.clamped=0;st.n--;const d=st.order.pop();if(d!==undefined)st.lock[d]=false;sel=null;render();persist()}});
