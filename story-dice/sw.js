@@ -2,7 +2,7 @@
 // Objetivo: que la app cargue y funcione sin internet una vez visitada,
 // y que Chrome/Safari la reconozcan como instalable de verdad.
 
-const CACHE_NAME = "story-dice-v1";
+const CACHE_NAME = "story-dice-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
