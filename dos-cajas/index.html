@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dos cajas</title>
+<meta name="claude:search" content="Un sorteador de retos creativos con dos cajas: una de cineastas y otra de escritores. Eliges diez nombres de cada lado desde una lista grande, lanzas los dados y salen dos nombres, uno de cada caja, como reto de escritura de la semana. Funciona como unos dados de historias o un generador de premisas que cruza cine de autor con literatura.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c0e26);--ink:light-dark(#11133a,#eef0ff);--mut:light-dark(#5a5d80,#a9acd0);--blue:#1d2bd8;--acc:#ffd84a;--line:light-dark(#dfe1f0,#2a2d55);--chip:light-dark(#f1f2fb,#171a3f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.nm{font-family:"Space Grotesk",Inter,sans-serif}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,input{font:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:0;padding:0 16px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{background:var(--blue);color:#fff}
+#stage h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0 0 6px}
+#stage p{margin:0 0 24px;color:#d9dcff;max-width:60ch}
+.boxes{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(10px,2vw,24px);align-items:stretch}
+.box{background:#fff;color:#11133a;border-radius:18px;padding:clamp(16px,3vw,28px);min-height:clamp(150px,22vw,220px);display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 10px 0 #0f1890}
+.box small{font-size:14px;color:#5a5d80;font-weight:600}
+.nm{font-size:clamp(24px,4.6vw,46px);line-height:1.05;font-weight:700;overflow-wrap:anywhere}
+.nm.q{color:#c4c7e6}
+.x{align-self:center;font:700 clamp(32px,5vw,56px)/1 "Space Grotesk",sans-serif;color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:24px}
+#roll{background:var(--acc);color:#11133a;font-weight:700;font-size:18px;padding:0 28px;min-height:56px}
+#roll:disabled{opacity:.45;cursor:not-allowed}
+#copy{background:transparent;color:#fff;border:2px solid #fff}
+#msg{color:#d9dcff;font-size:15px}
+label.cb{display:flex;gap:8px;align-items:center;color:#d9dcff;font-size:15px;min-height:44px}
+label.cb input{width:20px;height:20px}
+@media(max-width:560px){.boxes{grid-template-columns:minmax(0,1fr)}.x{justify-self:center}}
+</style>
+<section id="stage" class="band">
+<div class="wrap">
+<h1>Dos cajas</h1>
+<p>Diez cineastas en una caja, diez escritores en la otra. Lanza los dados: los dos nombres que salgan son el reto de la semana.</p>
+<div class="boxes">
+<div class="box"><small>Caja de cine</small><div class="nm q" id="rc">?</div></div>
+<div class="x">×</div>
+<div class="box"><small>Caja de letras</small><div class="nm q" id="rl">?</div></div>
+</div>
+<div class="row">
+<button id="roll">Lanzar los dados</button>
+<button id="copy" hidden>Copiar reto</button>
+<label class="cb"><input type="checkbox" id="norep" checked> No repetir parejas ya salidas</label>
+</div>
+<div id="msg" aria-live="polite"></div>
+</div>
+</section>
+
+<style>
+.sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,3vw,40px)}
+@media(max-width:760px){.sides{grid-template-columns:minmax(0,1fr)}}
+.side h2{font-size:26px;line-height:1.1;margin:0 0 4px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.cnt{font-size:16px;color:var(--mut);font-weight:500}
+.cnt b{color:var(--blue)}
+.picked{display:flex;flex-wrap:wrap;gap:8px;min-height:52px;padding:10px;border:2px dashed var(--line);border-radius:14px;margin:10px 0}
+.picked button{background:var(--blue);color:#fff;font-weight:600;padding:0 12px}
+.picked .empty{color:var(--mut);font-size:15px;align-self:center}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tools button{background:var(--chip);color:var(--ink);border:1px solid var(--line)}
+.side input[type=search],.side input[type=text]{width:100%;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.pool{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px;max-height:340px;overflow:auto;padding:2px}
+.pool button{background:var(--chip);color:var(--ink);border:1px solid var(--line);min-height:40px;font-size:15px;padding:0 12px}
+.pool button[aria-pressed=true]{background:var(--acc);color:#11133a;border-color:var(--acc);font-weight:600}
+.pool button:disabled{opacity:.4;cursor:not-allowed}
+form.add{display:flex;gap:8px}
+form.add button{background:var(--ink);color:var(--bg);flex:none}
+.note{font-size:14px;color:var(--mut);margin-top:6px}
+</style>
+<section class="band">
+<div class="wrap sides">
+<div class="side" data-side="cine">
+<h2>Caja de cine <span class="cnt"><b id="n-cine">0</b> / 10</span></h2>
+<div class="picked" id="p-cine"></div>
+<div class="tools"><button data-act="fill" data-side="cine">Completar al azar</button><button data-act="clear" data-side="cine">Vaciar</button></div>
+<input type="search" id="q-cine" placeholder="Buscar cineasta" aria-label="Buscar cineasta">
+<div class="pool" id="pool-cine"></div>
+<form class="add" id="add-cine"><input type="text" id="new-cine" placeholder="Agregar otro cineasta" aria-label="Agregar otro cineasta"><button>Agregar</button></form>
+</div>
+<div class="side" data-side="letras">
+<h2>Caja de letras <span class="cnt"><b id="n-letras">0</b> / 10</span></h2>
+<div class="picked" id="p-letras"></div>
+<div class="tools"><button data-act="fill" data-side="letras">Completar al azar</button><button data-act="clear" data-side="letras">Vaciar</button></div>
+<input type="search" id="q-letras" placeholder="Buscar escritor" aria-label="Buscar escritor">
+<div class="pool" id="pool-letras"></div>
+<form class="add" id="add-letras"><input type="text" id="new-letras" placeholder="Agregar otro escritor" aria-label="Agregar otro escritor"><button>Agregar</button></form>
+</div>
+</div>
+<p class="wrap note">Las dos cajas empiezan con una selección de ejemplo: cámbiala tocando nombres. El sorteo usa el generador criptográfico del navegador, sin sesgo: cada pareja posible tiene la misma probabilidad.</p>
+</section>
+
+<style>
+#hist h2{font-size:26px;margin:0 0 12px}
+#hl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#hl li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:12px 14px;border-radius:12px;background:var(--chip)}
+#hl b{font-family:"Space Grotesk",sans-serif;font-size:18px}
+#hl span{color:var(--mut);font-size:14px}
+#clh{background:transparent;color:var(--mut);border:1px solid var(--line);margin-top:12px}
+</style>
+<section id="hist" class="band" style="border-top:1px solid var(--line)">
+<div class="wrap">
+<h2>Retos anteriores</h2>
+<ul id="hl"></ul>
+<button id="clh" data-act="clearhist" hidden>Borrar historial</button>
+<p class="note" id="sync">Conectando con tu cuenta…</p>
+</div>
+</section>
+
+<script>
+{
+const POOL={
+cine:["Jean-Luc Godard","Michelangelo Antonioni","Federico Fellini","Jacques Tati","Charles Chaplin","Buster Keaton","Laurel y Hardy","Alfred Hitchcock","Stanley Kubrick","Quentin Tarantino","David Lynch","Wes Anderson","Ingmar Bergman","Akira Kurosawa","Andréi Tarkovski","Luis Buñuel","Pedro Almodóvar","Billy Wilder","Hermanos Coen","Paul Thomas Anderson","Martin Scorsese","Steven Spielberg","John Carpenter","Jordan Peele","Ari Aster","Yorgos Lanthimos","Roy Andersson","Aki Kaurismäki","Jim Jarmusch","Agnès Varda","Wong Kar-wai","Hayao Miyazaki","Bong Joon-ho","Park Chan-wook","Guillermo del Toro","Alejandro Jodorowsky","Werner Herzog","R. W. Fassbinder","Lars von Trier","Michael Haneke","Mel Brooks","Terry Gilliam","Sergio Leone","Fritz Lang","F. W. Murnau","Orson Welles","Yasujirō Ozu","Pier Paolo Pasolini","Luis García Berlanga","Leonardo Favio","Joel Haver","Nathan Fielder","Charlie Kaufman","Spike Jonze","Sofia Coppola","Jane Campion","Lucrecia Martel","Robert Bresson","Éric Rohmer","Woody Allen"],
+letras:["Edgar Allan Poe","Stephen King","James Patterson","Agatha Christie","Molière","William Shakespeare","Sófocles","Aristófanes","Homero","Miguel de Cervantes","Franz Kafka","Jorge Luis Borges","Julio Cortázar","Roberto Bolaño","Gabriel García Márquez","Juan Rulfo","Antón Chéjov","Fiódor Dostoievski","León Tolstói","Nikolái Gógol","Samuel Beckett","Eugène Ionesco","Luigi Pirandello","Bertolt Brecht","Federico García Lorca","Ramón del Valle-Inclán","Raymond Carver","David Foster Wallace","Kurt Vonnegut","Charles Bukowski","H. P. Lovecraft","Clive Barker","Mary Shelley","Bram Stoker","Arthur Conan Doyle","Patricia Highsmith","Raymond Chandler","Dashiell Hammett","Philip K. Dick","Ray Bradbury","Isaac Asimov","Roald Dahl","Lewis Carroll","Mark Twain","Oscar Wilde","Jonathan Swift","François Rabelais","Michel de Montaigne","Friedrich Nietzsche","Horacio Quiroga","Pablo Palacio","Roberto Arlt","Juan José Arreola","Dan Brown","Shirley Jackson","Italo Calvino","Haruki Murakami","Virginia Woolf","Flannery O'Connor","Alfred Jarry"]};
+const DEF={
+cine:["Jean-Luc Godard","Michelangelo Antonioni","Federico Fellini","Jacques Tati","Alfred Hitchcock","David Lynch","Quentin Tarantino","Charles Chaplin","Stanley Kubrick","Luis Buñuel"],
+letras:["Edgar Allan Poe","Stephen King","Molière","Franz Kafka","Antón Chéjov","Jorge Luis Borges","Agatha Christie","Roberto Bolaño","David Foster Wallace","H. P. Lovecraft"]};
+const KEY="doscajas.v1",MAX=10,SIDES=["cine","letras"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fresh=()=>({cine:[...DEF.cine],letras:[...DEF.letras],extra:{cine:[],letras:[]},hist:[],last:null});
+let S=fresh(),hadLocal=false;
+const clean=s=>{
+  const arr=a=>Array.isArray(a)?a.filter(x=>typeof x==="string").slice(0,500):[];
+  const f=fresh();
+  return {cine:arr(s.cine).slice(0,MAX),letras:arr(s.letras).slice(0,MAX),
+    extra:{cine:arr(s.extra&&s.extra.cine),letras:arr(s.extra&&s.extra.letras)},
+    hist:Array.isArray(s.hist)?s.hist.filter(h=>h&&typeof h.c==="string"&&typeof h.l==="string").map(h=>({c:h.c,l:h.l,d:String(h.d||"")})).slice(0,200):f.hist,
+    last:s.last&&typeof s.last.c==="string"?{c:s.last.c,l:String(s.last.l),d:String(s.last.d||"")}:null};
+};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.cine)&&Array.isArray(s.letras)){S=clean(s);hadLocal=true}}catch(e){}
+let doc=null,synced=false;
+const pack=()=>JSON.parse(JSON.stringify({cine:S.cine,letras:S.letras,extra:S.extra,hist:S.hist,last:S.last}));
+const setSync=t=>{const el=document.getElementById("sync");if(el)el.textContent=t};
+const save=()=>{
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(doc&&synced)Promise.resolve().then(()=>doc.set(pack())).catch(()=>setSync("No se pudo guardar en tu cuenta. Quedó guardado en este navegador."));
+};
+const q={cine:"",letras:""};
+let rolling=false;
+
+// Entero uniforme en [0,n) con el generador criptográfico y muestreo por rechazo (sin sesgo de módulo)
+const rnd=n=>{
+  const c=globalThis.crypto;
+  if(!c||!c.getRandomValues)return Math.floor(Math.random()*n);
+  const lim=Math.floor(4294967296/n)*n,b=new Uint32Array(1);
+  do c.getRandomValues(b);while(b[0]>=lim);
+  return b[0]%n;
+};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const pool=side=>[...new Set([...POOL[side],...S.extra[side]])].sort((a,b)=>a.localeCompare(b,"es"));
+const today=()=>new Date().toLocaleDateString("es-EC",{day:"numeric",month:"long",year:"numeric"});
+
+function render(){
+  for(const side of SIDES){
+    const chosen=S[side],full=chosen.length>=MAX;
+    $("n-"+side).textContent=chosen.length;
+    $("p-"+side).innerHTML=chosen.length?chosen.map(n=>`<button data-act="rm" data-side="${side}" data-n="${esc(n)}" aria-label="Quitar ${esc(n)}">${esc(n)} ×</button>`).join(""):`<span class="empty">Toca nombres de la lista para llenar esta caja.</span>`;
+    const f=norm(q[side]);
+    $("pool-"+side).innerHTML=pool(side).filter(n=>!f||norm(n).includes(f)).map(n=>{const on=chosen.includes(n);return `<button data-act="tog" data-side="${side}" data-n="${esc(n)}" aria-pressed="${on}" ${!on&&full?"disabled":""}>${esc(n)}</button>`}).join("")||`<span class="note">Sin resultados. Puedes agregarlo abajo.</span>`;
+  }
+  const ready=S.cine.length===MAX&&S.letras.length===MAX;
+  $("roll").disabled=!ready||rolling;
+  if(!rolling){
+    $("msg").textContent=ready?(S.last?`Reto del ${S.last.d}.`:"Las dos cajas están llenas. Lanza los dados."):`Faltan nombres: cine ${S.cine.length}/10, letras ${S.letras.length}/10.`;
+    setName("rc",S.last?S.last.c:null);setName("rl",S.last?S.last.l:null);
+    $("copy").hidden=!S.last;
+  }
+  $("hl").innerHTML=S.hist.map(h=>`<li><b>${esc(h.c)} × ${esc(h.l)}</b><span>${esc(h.d)}</span></li>`).join("")||`<li><span>Todavía no hay retos. El primero aparecerá aquí.</span></li>`;
+  $("clh").hidden=!S.hist.length;
+}
+function setName(id,n){const el=$(id);el.textContent=n||"?";el.classList.toggle("q",!n)}
+
+function roll(){
+  if(rolling)return;
+  const C=[...S.cine],L=[...S.letras];
+  let pairs=[];
+  for(const c of C)for(const l of L)pairs.push([c,l]);
+  if($("norep").checked){
+    const used=new Set(S.hist.map(h=>h.c+"\u0000"+h.l));
+    const left=pairs.filter(p=>!used.has(p[0]+"\u0000"+p[1]));
+    if(left.length)pairs=left;
+  }
+  const [c,l]=pairs[rnd(pairs.length)];
+  const done=()=>{
+    rolling=false;
+    S.last={c,l,d:today()};
+    S.hist.unshift(S.last);S.hist=S.hist.slice(0,200);
+    save();render();
+    $("msg").textContent=`Reto de la semana: ${c} × ${l}.`;
+  };
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return done();
+  rolling=true;$("roll").disabled=true;$("copy").hidden=true;$("msg").textContent="Lanzando…";
+  let t=0;const steps=22;
+  const tick=()=>{
+    t++;
+    setName("rc",C[rnd(C.length)]);setName("rl",L[rnd(L.length)]);
+    if(t<steps)setTimeout(tick,40+t*6);else done();
+  };
+  tick();
+}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const side=b.dataset.side,n=b.dataset.n,a=b.dataset.act;
+  if(a==="tog"){const arr=S[side],i=arr.indexOf(n);if(i>=0)arr.splice(i,1);else if(arr.length<MAX)arr.push(n)}
+  else if(a==="rm"){S[side]=S[side].filter(x=>x!==n)}
+  else if(a==="fill"){const rest=shuffle(pool(side).filter(x=>!S[side].includes(x)));S[side]=[...S[side],...rest.slice(0,MAX-S[side].length)]}
+  else if(a==="clear"){S[side]=[]}
+  else if(a==="clearhist"){S.hist=[];S.last=null}
+  else return;
+  save();render();
+});
+$("roll").addEventListener("click",roll);
+$("copy").addEventListener("click",async()=>{
+  if(!S.last)return;
+  const t=`Reto de la semana (${S.last.d}): ${S.last.c} × ${S.last.l}`;
+  try{await navigator.clipboard.writeText(t);$("msg").textContent="Reto copiado."}catch(e){$("msg").textContent=t}
+});
+for(const side of SIDES){
+  $("q-"+side).addEventListener("input",e=>{q[side]=e.target.value;render()});
+  $("add-"+side).addEventListener("submit",e=>{
+    e.preventDefault();
+    const inp=$("new-"+side),n=inp.value.trim().replace(/\s+/g," ");
+    if(!n)return;
+    if(!pool(side).includes(n))S.extra[side].push(n);
+    if(!S[side].includes(n)&&S[side].length<MAX)S[side].push(n);
+    inp.value="";save();render();
+  });
+}
+render();
+
+// Guardado en la cuenta: el mismo estado en cualquier dispositivo
+(async()=>{
+  const local=()=>setSync("Guardado solo en este navegador.");
+  try{
+    if(!window.claude||!window.claude.use)return local();
+    const [db,user]=await Promise.all([window.claude.use("db"),window.claude.use("user")]);
+    if(!db||!user)return local();
+    const id=await user.id();
+    if(!id)return local();
+    doc=db.doc("data/users/"+id+"/estado");
+    let timer=setTimeout(()=>setSync("Sin conexión con tu cuenta por ahora. Se guarda en este navegador."),10000);
+    doc.onSnapshot(snap=>{
+      if(timer){clearTimeout(timer);timer=null}
+      const cached=snap.metadata&&snap.metadata.fromCache;
+      if(snap.exists){
+        if(!rolling){S=clean(snap.data());try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}render()}
+        if(cached&&!synced)return;
+      }else if(cached){return}
+      else if(!synced&&hadLocal){synced=true;doc.set(pack()).catch(()=>{})}
+      synced=true;
+      setSync("Guardado en tu cuenta: tus cajas, nombres y retos te siguen a cualquier dispositivo.");
+    },()=>{if(timer){clearTimeout(timer);timer=null}setSync("No se pudo conectar con tu cuenta. Se guarda en este navegador.")});
+  }catch(e){local()}
+})();
+}
+</script>
+</body>
+</html>
