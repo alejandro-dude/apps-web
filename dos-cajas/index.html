@@ -110,6 +110,9 @@ form.add button{background:var(--ink);color:var(--bg);flex:none}
 #hl b{font-family:"Space Grotesk",sans-serif;font-size:18px}
 #hl span{color:var(--mut);font-size:14px}
 #clh{background:transparent;color:var(--mut);border:1px solid var(--line);margin-top:12px}
+.bk{display:flex;flex-wrap:wrap;gap:8px}
+.bk button{background:var(--blue);color:#fff;font-weight:600}
+#bktxt{width:100%;min-height:140px;margin-top:8px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--chip);color:var(--ink)}
 </style>
 <section id="hist" class="band" style="border-top:1px solid var(--line)">
 <div class="wrap">
@@ -117,6 +120,11 @@ form.add button{background:var(--ink);color:var(--bg);flex:none}
 <ul id="hl"></ul>
 <button id="clh" data-act="clearhist" hidden>Borrar historial</button>
 <p class="note" id="sync">Conectando con tu cuenta…</p>
+<h2 style="margin-top:32px">Respaldo</h2>
+<p class="note">Guarda tus cajas, nombres agregados e historial en un archivo, o recupéralos desde uno.</p>
+<div class="bk"><button id="exp">Exportar respaldo</button><button id="impb">Importar respaldo</button><input type="file" id="imp" accept=".json,application/json" hidden></div>
+<p class="note" id="bkmsg" aria-live="polite"></p>
+<textarea id="bktxt" hidden readonly aria-label="Texto del respaldo"></textarea>
 </div>
 </section>
 
@@ -243,6 +251,43 @@ for(const side of SIDES){
   });
 }
 render();
+
+// Respaldo: exportar e importar
+const bkmsg=t=>{$("bkmsg").textContent=t};
+const pad=n=>String(n).padStart(2,"0");
+const ymd=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+$("exp").addEventListener("click",async()=>{
+  const text=JSON.stringify({app:"dos-cajas",version:1,exportado:ymd(),...pack()},null,2);
+  const filename="dos-cajas-respaldo-"+ymd()+".json";
+  $("bktxt").hidden=true;
+  const inClaude=!!(window.claude&&window.claude.use);
+  if(inClaude){
+    try{
+      const dl=await window.claude.use("downloads");
+      if(dl){await dl.save({filename,data:text});bkmsg("Respaldo guardado: "+filename);return}
+    }catch(e){}
+    try{await navigator.clipboard.writeText(text);bkmsg("No se pudo descargar el archivo aquí, así que copié el respaldo. Pégalo en una nota y guárdalo como "+filename+".");return}catch(e){}
+    $("bktxt").value=text;$("bktxt").hidden=false;$("bktxt").select();
+    bkmsg("Copia este texto y guárdalo como "+filename+".");return;
+  }
+  try{
+    const url=URL.createObjectURL(new Blob([text],{type:"application/json"}));
+    const a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+    bkmsg("Respaldo descargado: "+filename);
+  }catch(e){$("bktxt").value=text;$("bktxt").hidden=false;bkmsg("Copia este texto y guárdalo como "+filename+".")}
+});
+$("impb").addEventListener("click",()=>$("imp").click());
+$("imp").addEventListener("change",async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value="";
+  if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    if(!d||!Array.isArray(d.cine)||!Array.isArray(d.letras))throw new Error("formato");
+    S=clean(d);save();render();
+    bkmsg(`Respaldo importado: ${S.cine.length + S.letras.length} nombres en las cajas, ${S.extra.cine.length + S.extra.letras.length} agregados y ${S.hist.length} retos.`);
+  }catch(err){bkmsg("Ese archivo no es un respaldo de Dos cajas. No se cambió nada.")}
+});
 
 // Guardado en la cuenta: el mismo estado en cualquier dispositivo
 (async()=>{
